@@ -5,6 +5,7 @@ import java.util.List;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
+import java.util.concurrent.ExecutionException;
 import java.util.concurrent.Callable;
 
 public final class PortScanner {
@@ -35,15 +36,27 @@ public final class PortScanner {
 			List<Future<PortResult>> futures = new ArrayList<>();
 			
 			for (CommonPorts.ServicePort servicePort : CommonPorts.COMMON_TCP_PORTS) {
-				futures.add(executor.submit(() -> {
-					PortState state = TCPProber.probe(host, servicePort.port);
+				
+				    futures.add(executor.submit(() -> {
+						try {
+						    PortState state = TCPProber.probe(host, servicePort.port);
 					
-					return new PortResult(
-					    servicePort.port,
-						servicePort.service,
-						state
-					);
-				}));
+					        return new PortResult(
+					            servicePort.port,
+						        servicePort.service,
+						        state
+					        );
+						} catch (Exception e) {
+				            return new PortResult(
+					            servicePort.port,
+						        "Scan worker error",
+						        PortState.UNREACHABLE
+					        );
+				        }
+					    
+				    
+				    }));
+				
 			}
 			
 			List<PortResult> results = new ArrayList<>();
@@ -51,12 +64,11 @@ public final class PortScanner {
 			for (Future<PortResult> future : futures) {
 				try {
 					results.add(future.get());
-				} catch (Exception e) {
-					results.add(new PortResult(
-					    -1,
-						"Scan worker error",
-						PortState.UNREACHABLE
-					));
+				} catch (InterruptedException e) {
+					Thread.currentThread().interrupt();
+					break; // scan was cancelled, stop collecting
+				} catch (ExecutionException e) {
+					throw new IllegalStateException(e.getCause());
 				}
 			}
 			
