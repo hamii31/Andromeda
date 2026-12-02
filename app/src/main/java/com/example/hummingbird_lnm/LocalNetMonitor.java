@@ -21,7 +21,6 @@ public final class LocalNetMonitor {
 				NetworkInterface netInterface = interfaces.nextElement();
 				
 				if (!netInterface.isUp() || netInterface.isLoopback() || netInterface.isVirtual()) continue;
-				if (!netInterface.getName().startsWith("wlan") && !netInterface.getName().startsWith("eth")) continue;
 				
 				for (InterfaceAddress interAddress : netInterface.getInterfaceAddresses()) {
 					InetAddress address = interAddress.getAddress();
