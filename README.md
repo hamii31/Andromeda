@@ -1,7 +1,8 @@
 # Andromeda
 [![DOI](https://zenodo.org/badge/1464688619.svg)](https://doi.org/10.5281/zenodo.24380973)
 
-Andromeda is an Android local-network device and service discovery tool written in Java. It scans all local subnets (only /24 LAns) for hosts and allows the user to select one of the responsive hosts to conduct a SYN TCP scan on. More features to be added.
+Andromeda is an Android local-network device and service discovery tool written in Java. It scans local subnets (/22 to /30) for responsive hosts and allows the user to select one of the them and to conduct a SYN TCP scan on. 
+NOTE: Andromeda can scan VPNs and Cellular networks! Only use it if you are authorized to scan those infrastructures.
 
 ## Requirements
 - Android 7.0+
