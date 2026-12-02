@@ -8,10 +8,6 @@ import java.net.SocketException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Enumeration;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
-import java.util.concurrent.Future;
-import java.util.concurrent.Callable;
 
 public final class LocalNetMonitor {
 
@@ -25,6 +21,7 @@ public final class LocalNetMonitor {
 				NetworkInterface netInterface = interfaces.nextElement();
 				
 				if (!netInterface.isUp() || netInterface.isLoopback() || netInterface.isVirtual()) continue;
+				if (!netInterface.getName().startsWith("wlan") && !netInterface.getName().startsWith("eth")) continue;
 				
 				for (InterfaceAddress interAddress : netInterface.getInterfaceAddresses()) {
 					InetAddress address = interAddress.getAddress();
@@ -33,13 +30,15 @@ public final class LocalNetMonitor {
 					
 					int prefixLength = interAddress.getNetworkPrefixLength();
 					
-				    // Find only /24 lans
-					if (prefixLength != 24) continue;
+					if (prefixLength < 22 || prefixLength > 30) continue;
 					
-					String localIp = address.getHostAddress();
-					String subnetPrefix = localIp.substring(0, localIp.lastIndexOf('.') + 1);
+					for (String sweepedPrefix : sweepPrefixes(address, prefixLength)) {
+						responsiveHosts.addAll(HostDiscovery.findResponsiveHosts(sweepedPrefix));
+					}
+					// String localIp = address.getHostAddress();
+					// String subnetPrefix = localIp.substring(0, localIp.lastIndexOf('.') + 1);
 					
-					responsiveHosts.addAll(HostDiscovery.findResponsiveHosts(subnetPrefix));
+					// responsiveHosts.addAll(HostDiscovery.findResponsiveHosts(subnetPrefix));
 				}
 			}
 		} catch (SocketException ex) {
@@ -48,4 +47,27 @@ public final class LocalNetMonitor {
 		
 		return responsiveHosts;
 	}
-}
+	
+	public static List<String> sweepPrefixes(InetAddress address, int prefixLength) {
+		byte[] bytes = address.getAddress();
+		int a = bytes[0] & 0xFF;
+		int b = bytes[1] & 0xFF;
+		int c = bytes[2] & 0xFF;
+		
+		List<String> result = new ArrayList<>();
+		
+		if (prefixLength >= 24) { 
+	        result.add(a + "." + b + "." + c + ".");
+			return result;
+		}
+		
+		int blocks = 1 << (24 - prefixLength);
+		int start = c & ~(blocks - 1);
+		
+		for(int t = start; t <= start + blocks - 1; t++) {
+		    result.add(a + "." + b + "." + t + ".");
+		}
+		
+		return result;
+	}
+} 

@@ -60,10 +60,10 @@ public final class HostDiscovery {
                 try {
                     String ip = future.get();
 
-                    if(ip != null) responsiveHosts.add(ip);
+                    if (ip != null) responsiveHosts.add(ip);
                                         
                 } catch (Exception ex) {}
-            }
+            } 
 
 			return responsiveHosts;
 
